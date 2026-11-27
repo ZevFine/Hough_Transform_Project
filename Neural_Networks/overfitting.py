@@ -114,23 +114,19 @@ class ImageToVotingSpace(nn.Module):
 
 # data
 names = sorted(n for n in os.listdir(pkl_dir) if n.endswith(".pkl"))[:N_IMAGES]
-print("Loading", len(names), "images...")
 dataset = HoughDataset(names)
 loader = DataLoader(dataset, batch_size=BATCH, shuffle=True)
 
 x0, y0 = dataset[0]
-print("Input shape:", tuple(x0.shape), "| Target shape:", tuple(y0.shape))
 
 # loss from just predicting the average target
 all_y = torch.stack([dataset[i][1] for i in range(len(dataset))])
 baseline = ((all_y - all_y.mean(dim=0, keepdim=True)) ** 2).mean().item()
-print(f"Baseline loss: {baseline:.6f}")
 
 # model
 model = ImageToVotingSpace(out_shape=tuple(y0.shape[1:])).to(device)
 with torch.no_grad():
     out = model(x0[None].to(device))
-print("Output shape:", tuple(out.shape[1:]))
 
 optimizer = torch.optim.Adam(model.parameters(), lr=LR)
 scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=EPOCHS)
